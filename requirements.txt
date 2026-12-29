@@ -1,0 +1,11 @@
+# Web app
+flask
+flask-cors
+pyspark
+findspark
+numpy
+# Notebook
+pandas
+matplotlib
+seaborn
+jupyter

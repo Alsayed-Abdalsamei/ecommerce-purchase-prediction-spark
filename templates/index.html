@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Big Data ML Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0b0e1a;--bg2:#111525;--bg3:#161b2e;--card:#1a2035;--card2:#1e2540;
+  --border:#2a3355;--border2:#3a4870;
+  --blue:#4d8ffa;--blue2:#6ba3ff;--teal:#2ecfb0;--coral:#ff6b6b;
+  --amber:#f5a623;--green:#44d9a0;--purple:#a78bfa;
+  --txt:#e8ecf4;--txt2:#8b9cc8;--txt3:#5a6a96;
+  --grd: linear-gradient(135deg,#4d8ffa22,#2ecfb022);
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --r:12px;--r2:8px;--r3:20px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--font-body);min-height:100vh;overflow-x:hidden}
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.sidebar{
+  position:fixed;top:0;left:0;height:100vh;width:220px;
+  background:var(--bg2);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:0;z-index:100;
+}
+.sidebar-logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-logo h1{
+  font-family:var(--font-head);font-size:15px;font-weight:800;
+  background:linear-gradient(135deg,var(--blue),var(--teal));
+  /* -webkit-background-clip:text;-webkit-text-fill-color:transparent; */
+  line-height:1.2;
+}
+.sidebar-logo span{font-size:11px;color:var(--txt3);font-family:var(--font-mono);margin-top:4px;display:block}
+.nav-section{padding:16px 12px 8px;font-size:10px;letter-spacing:1.5px;color:var(--txt3);font-family:var(--font-mono);text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;cursor:pointer;
+  font-size:13.5px;color:var(--txt2);
+  border-left:3px solid transparent;
+  transition:all .2s;position:relative;
+}
+.nav-item:hover{background:var(--card);color:var(--txt)}
+.nav-item.active{background:var(--card);color:var(--blue2);border-left-color:var(--blue)}
+.nav-item .dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--border2);flex-shrink:0;transition:all .3s;
+}
+.nav-item.done .dot{background:var(--teal)}
+.nav-item.active .dot{background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.step-num{
+  width:20px;height:20px;border-radius:50%;
+  background:var(--card2);border:1px solid var(--border2);
+  font-size:10px;font-family:var(--font-mono);
+  display:flex;align-items:center;justify-content:center;color:var(--txt3);
+  flex-shrink:0;transition:all .3s;
+}
+.nav-item.done .step-num{background:#1a4a3a;border-color:var(--teal);color:var(--teal)}
+.nav-item.active .step-num{background:#1a2d5a;border-color:var(--blue);color:var(--blue)}
+
+/* ── Main Layout ──────────────────────────────────────────── */
+.main{margin-left:220px;min-height:100vh;padding:28px 32px}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:28px;
+}
+.topbar-title{font-family:var(--font-head);font-size:22px;font-weight:700;color:var(--txt)}
+.topbar-title span{color:var(--blue2)}
+.status-pill{
+  display:flex;align-items:center;gap:8px;
+  background:var(--card);border:1px solid var(--border);
+  border-radius:20px;padding:6px 14px;font-size:12px;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--txt3);animation:pulse 2s infinite}
+.status-dot.active{background:var(--blue)}
+.status-dot.done{background:var(--teal);animation:none}
+.status-dot.error{background:var(--coral);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ── Section Pages ────────────────────────────────────────── */
+.page{display:none}
+.page.active{display:block}
+
+/* ── Cards ───────────────────────────────────────────────── */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r);padding:20px;margin-bottom:20px;
+}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-family:var(--font-head);font-size:14px;font-weight:600;color:var(--txt)}
+.card-badge{
+  font-size:10px;font-family:var(--font-mono);padding:3px 9px;
+  border-radius:20px;background:var(--card2);color:var(--txt2);
+}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+
+/* ── Metric Cards ─────────────────────────────────────────── */
+.metric{
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:16px;text-align:center;
+}
+.metric-label{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.metric-val{font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--blue2)}
+.metric-sub{font-size:11px;color:var(--txt3);margin-top:4px}
+
+/* ── Upload Zone ─────────────────────────────────────────── */
+.upload-zone{
+  border:2px dashed var(--border2);border-radius:var(--r);
+  padding:60px 40px;text-align:center;cursor:pointer;
+  transition:all .3s;background:var(--grd);
+}
+.upload-zone:hover{border-color:var(--blue);background:linear-gradient(135deg,#4d8ffa18,#2ecfb018)}
+.upload-zone .icon{font-size:48px;margin-bottom:16px}
+.upload-zone h3{font-family:var(--font-head);font-size:18px;color:var(--txt);margin-bottom:8px}
+.upload-zone p{color:var(--txt3);font-size:13px}
+#file-input{display:none}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 22px;border-radius:var(--r2);
+  font-size:13.5px;font-weight:500;cursor:pointer;
+  border:none;transition:all .2s;font-family:var(--font-body);
+}
+.btn-primary{background:linear-gradient(135deg,var(--blue),#2d6ee0);color:#fff}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px #4d8ffa44}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-outline{background:transparent;color:var(--blue2);border:1px solid var(--border2)}
+.btn-outline:hover{border-color:var(--blue);background:var(--card2)}
+.btn-teal{background:linear-gradient(135deg,#1a9e86,#0d6e5e);color:#fff}
+.btn-teal:hover{transform:translateY(-1px);box-shadow:0 4px 16px #2ecfb044}
+.btn-teal:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-amber{background:linear-gradient(135deg,#d48a1b,#a86b10);color:#fff}
+.btn-amber:hover{transform:translateY(-1px)}
+.btn-coral{background:linear-gradient(135deg,var(--coral),#cc4444);color:#fff}
+.btn-coral:hover{transform:translateY(-1px)}
+
+/* ── Progress Bar ────────────────────────────────────────── */
+.progress-wrap{margin-bottom:12px}
+.progress-info{display:flex;justify-content:space-between;font-size:12px;color:var(--txt2);margin-bottom:5px}
+.progress-track{background:var(--card2);border-radius:4px;height:8px;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width 1s ease;background:linear-gradient(90deg,var(--blue),var(--teal))}
+
+/* ── Table ───────────────────────────────────────────────── */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{
+  text-align:left;padding:10px 12px;
+  background:var(--card2);color:var(--txt3);
+  font-size:11px;font-family:var(--font-mono);
+  letter-spacing:.5px;text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--txt2)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--card2);color:var(--txt)}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:20px;
+  font-size:11px;font-family:var(--font-mono);
+}
+.badge-blue{background:#1a2d5a;color:var(--blue2)}
+.badge-teal{background:#1a4a3a;color:var(--teal)}
+.badge-coral{background:#4a1a1a;color:var(--coral)}
+.badge-amber{background:#3a2a0a;color:var(--amber)}
+.badge-green{background:#0a3a25;color:var(--green)}
+.badge-best{background:linear-gradient(135deg,#2a1a05,#3a2a0a);color:var(--amber);border:1px solid #5a4010}
+
+/* ── Log Terminal ────────────────────────────────────────── */
+.terminal{
+  background:#080c18;border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;
+  font-family:var(--font-mono);font-size:12px;
+  height:260px;overflow-y:auto;line-height:1.8;
+}
+.log-line{color:#64d97b}
+.log-line.err{color:var(--coral)}
+.log-line.info{color:var(--blue2)}
+.log-line::before{content:"> ";color:var(--txt3)}
+
+/* ── Step Pipeline ───────────────────────────────────────── */
+.pipeline-steps{display:flex;align-items:center;gap:0;margin-bottom:24px;overflow-x:auto;padding-bottom:4px}
+.pip-step{
+  display:flex;flex-direction:column;align-items:center;
+  min-width:90px;position:relative;
+}
+.pip-step:not(:last-child)::after{
+  content:'';position:absolute;top:18px;left:calc(50% + 18px);
+  width:calc(100% - 36px);height:1px;background:var(--border);z-index:0;
+}
+.pip-step.done:not(:last-child)::after{background:var(--teal)}
+.pip-circle{
+  width:36px;height:36px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-family:var(--font-mono);font-weight:500;
+  background:var(--card2);border:2px solid var(--border);
+  color:var(--txt3);z-index:1;transition:all .3s;
+}
+.pip-step.active .pip-circle{background:#1a2d5a;border-color:var(--blue);color:var(--blue);box-shadow:0 0 12px #4d8ffa55}
+.pip-step.done .pip-circle{background:#1a4a3a;border-color:var(--teal);color:var(--teal)}
+.pip-label{font-size:10px;color:var(--txt3);margin-top:6px;text-align:center;white-space:nowrap}
+.pip-step.active .pip-label{color:var(--blue2)}
+.pip-step.done .pip-label{color:var(--teal)}
+
+/* ── Radar / Charts ──────────────────────────────────────── */
+.chart-wrap{position:relative;width:100%}
+
+/* ── Prediction Result ───────────────────────────────────── */
+.pred-result{
+  border-radius:var(--r);padding:24px;text-align:center;
+  border:1px solid var(--border);
+}
+.pred-result.purchase{background:linear-gradient(135deg,#0a3a2520,#1a4a3a30);border-color:#2a6a50}
+.pred-result.no-purchase{background:linear-gradient(135deg,#3a0a0a20,#4a1a1a30);border-color:#6a2a2a}
+.pred-big{font-family:var(--font-head);font-size:32px;font-weight:800;margin:12px 0}
+.pred-big.green{color:var(--teal)}
+.pred-big.red{color:var(--coral)}
+.prob-bar{height:10px;border-radius:5px;background:var(--card2);overflow:hidden;margin:8px 0}
+.prob-fill{height:100%;border-radius:5px;transition:width 1s ease}
+
+/* ── Model Card ──────────────────────────────────────────── */
+.model-card{
+  background:var(--card2);border:1px solid var(--border);
+  border-radius:var(--r);padding:18px;transition:all .2s;
+}
+.model-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.model-card.best-card{border-color:var(--amber);background:linear-gradient(135deg,#2a1a0510,#3a2a0a20)}
+.model-name{font-family:var(--font-head);font-size:14px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+
+/* ── Spinner ─────────────────────────────────────────────── */
+.spinner{
+  width:18px;height:18px;border:2px solid var(--border2);
+  border-top-color:var(--blue);border-radius:50%;
+  animation:spin .8s linear infinite;display:inline-block;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Input Form ──────────────────────────────────────────── */
+.form-group{margin-bottom:16px}
+.form-label{font-size:12px;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;display:block;font-family:var(--font-mono)}
+.form-input{
+  width:100%;padding:10px 14px;background:var(--card2);
+  border:1px solid var(--border);border-radius:var(--r2);
+  color:var(--txt);font-size:13.5px;font-family:var(--font-body);
+  transition:border-color .2s;outline:none;
+}
+.form-input:focus{border-color:var(--blue)}
+.form-select{appearance:none;cursor:pointer}
+
+/* ── Glowing header line ──────────────────────────────────── */
+.glow-line{
+  height:2px;background:linear-gradient(90deg,transparent,var(--blue),var(--teal),transparent);
+  margin-bottom:28px;border-radius:2px;
+}
+
+/* ── Feature importance bars ─────────────────────────────── */
+.feat-bar-wrap{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.feat-name{font-size:12px;font-family:var(--font-mono);color:var(--txt2);width:130px;flex-shrink:0}
+.feat-bar-track{flex:1;background:var(--card2);border-radius:4px;height:8px;overflow:hidden}
+.feat-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--teal))}
+.feat-val{font-size:11px;font-family:var(--font-mono);color:var(--txt3);width:36px;text-align:right}
+
+/* ── No-data placeholder ─────────────────────────────────── */
+.no-data{
+  padding:60px 20px;text-align:center;
+  color:var(--txt3);font-size:13px;
+}
+.no-data .icon{font-size:36px;margin-bottom:12px;display:block}
+
+/* ── Scrollbar ───────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media(max-width:900px){
+  .sidebar{width:180px}
+  .main{margin-left:180px;padding:20px}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:640px){
+  .sidebar{display:none}
+  .main{margin-left:0;padding:16px}
+  .grid-2,.grid-3,.grid-4{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>BigData<br/>Dashboard</h1>
+    <span>E-Commerce ML Pipeline</span>
+  </div>
+  <div class="nav-section">Pipeline</div>
+  <div class="nav-item active" data-page="upload" onclick="showPage('upload',this)">
+    <div class="step-num">1</div>
+    <span>Data Upload</span>
+    <div class="dot"></div>
+  </div>
+  <div class="nav-item" data-page="eda" onclick="showPage('eda',this)">
+    <div class="step-num">2</div>
+    <span>EDA Overview</span>
+    <div class="dot"></div>
+  </div>
+  <div class="nav-item" data-page="clean" onclick="showPage('clean',this)">
+    <div class="step-num">3</div>
+    <span>Data Cleaning</span>
+    <div class="dot"></div>
+  </div>
+  <div class="nav-item" data-page="features" onclick="showPage('features',this)">
+    <div class="step-num">4</div>
+    <span>Feature Eng.</span>
+    <div class="dot"></div>
+  </div>
+  <div class="nav-item" data-page="models" onclick="showPage('models',this)">
+    <div class="step-num">5</div>
+    <span>Model Training</span>
+    <div class="dot"></div>
+  </div>
+  <div class="nav-item" data-page="predict" onclick="showPage('predict',this)">
+    <div class="step-num">6</div>
+    <span>Predict</span>
+    <div class="dot"></div>
+  </div>
+  <div style="flex:1"></div>
+  <div class="nav-section">System</div>
+  <div class="nav-item" data-page="logs" onclick="showPage('logs',this)">
+    <div class="step-num">⌘</div>
+    <span>Live Logs</span>
+    <div class="dot"></div>
+  </div>
+</nav>
+
+<!-- ══ MAIN ════════════════════════════════════════════════════════ -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">E-Commerce <span>ML Pipeline</span></div>
+      <div style="font-size:12px;color:var(--txt3);margin-top:2px">PySpark · Flask API · Real-time Dashboard</div>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-txt" style="font-family:var(--font-mono);color:var(--txt2)">Idle</span>
+    </div>
+  </div>
+  <div class="glow-line"></div>
+
+  <!-- Pipeline Steps Indicator -->
+  <div class="pipeline-steps" id="pipeline-steps">
+    <div class="pip-step active" id="pip-0"><div class="pip-circle">1</div><div class="pip-label">Upload</div></div>
+    <div class="pip-step" id="pip-1"><div class="pip-circle">2</div><div class="pip-label">EDA</div></div>
+    <div class="pip-step" id="pip-2"><div class="pip-circle">3</div><div class="pip-label">Clean</div></div>
+    <div class="pip-step" id="pip-3"><div class="pip-circle">4</div><div class="pip-label">Features</div></div>
+    <div class="pip-step" id="pip-4"><div class="pip-circle">5</div><div class="pip-label">Train</div></div>
+    <div class="pip-step" id="pip-5"><div class="pip-circle">✓</div><div class="pip-label">Predict</div></div>
+  </div>
+
+  <!-- ── PAGE: UPLOAD ─────────────────────────────────────────── -->
+  <div class="page active" id="page-upload">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📂 Load Dataset</span>
+        <span class="card-badge">CSV / PySpark</span>
+      </div>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()"
+           ondragover="event.preventDefault();this.style.borderColor='var(--blue)'"
+           ondragleave="this.style.borderColor='var(--border2)'"
+           ondrop="handleDrop(event)">
+        <div class="icon">📊</div>
+        <h3>Drop your CSV dataset here</h3>
+        <p style="margin-top:8px">or click to browse · Max size: 2 GB</p>
+        <p style="margin-top:6px;color:var(--txt3);font-family:var(--font-mono);font-size:11px">Expected: event_time · event_type · product_id · price · brand · category_code</p>
+      </div>
+      <input type="file" id="file-input" accept=".csv" onchange="handleFileSelect(event)"/>
+    </div>
+
+    <div class="card" id="upload-info" style="display:none">
+      <div class="card-header">
+        <span class="card-title">📁 File Info</span>
+        <button class="btn btn-primary" id="btn-upload" onclick="uploadFile()">
+          <span class="spinner" id="upload-spinner" style="display:none"></span>
+          🚀 Run EDA &amp; Analysis
+        </button>
+      </div>
+      <div class="grid-3" id="file-metrics"></div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: EDA ──────────────────────────────────────────────── -->
+  <div class="page" id="page-eda">
+    <div id="eda-no-data" class="no-data">
+      <span class="icon">📊</span>Upload and analyze a dataset first
+    </div>
+    <div id="eda-content" style="display:none">
+      <div class="grid-4" id="eda-metrics" style="margin-bottom:20px"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Event Distribution</span></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="chart-events"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Top 10 Brands</span></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="chart-brands"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Top Categories</span></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="chart-cats"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Missing Values</span></div>
+          <div id="missing-table"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Schema</span>
+          <button class="btn btn-teal" onclick="runCleaning()">
+            <span class="spinner" id="clean-spinner" style="display:none"></span>
+            🧹 Run Data Cleaning →
+          </button>
+        </div>
+        <table class="tbl" id="schema-table">
+          <thead><tr><th>Column</th><th>Type</th><th>Nulls</th><th>Null %</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: CLEANING ────────────────────────────────────────── -->
+  <div class="page" id="page-clean">
+    <div id="clean-no-data" class="no-data"><span class="icon">🧹</span>Run EDA first, then trigger data cleaning</div>
+    <div id="clean-content" style="display:none">
+      <div class="grid-4" id="clean-metrics" style="margin-bottom:20px"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Cleaning Steps</span></div>
+          <div id="clean-steps"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Label Distribution (Balanced)</span></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="chart-labels"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="text-align:right">
+        <button class="btn btn-teal" onclick="runFeatures()">
+          <span class="spinner" id="feat-spinner" style="display:none"></span>
+          ⚙️ Run Feature Engineering →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: FEATURES ────────────────────────────────────────── -->
+  <div class="page" id="page-features">
+    <div id="feat-no-data" class="no-data"><span class="icon">⚙️</span>Run Data Cleaning first</div>
+    <div id="feat-content" style="display:none">
+      <div class="grid-3" id="feat-metrics" style="margin-bottom:20px"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">New Features</span></div>
+          <table class="tbl" id="feat-table">
+            <thead><tr><th>Feature</th><th>Description</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Encoding Pipeline</span></div>
+          <div id="encoding-steps"></div>
+        </div>
+      </div>
+      <div class="card" style="text-align:right">
+        <button class="btn btn-amber" onclick="runTraining()">
+          <span class="spinner" id="train-spinner" style="display:none"></span>
+          🤖 Train All Models →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: MODELS ──────────────────────────────────────────── -->
+  <div class="page" id="page-models">
+    <div id="models-no-data" class="no-data"><span class="icon">🤖</span>Run Feature Engineering first, then train models</div>
+    <div id="models-content" style="display:none">
+      <div id="model-cards" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><span class="card-title">All Metrics Comparison</span></div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chart-metrics"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">AUC Comparison</span></div>
+          <div class="chart-wrap" style="height:280px"><canvas id="chart-auc"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Results Table</span>
+          <span id="best-badge" class="badge badge-best"></span>
+        </div>
+        <table class="tbl" id="results-table">
+          <thead><tr><th>Model</th><th>AUC</th><th>Accuracy</th><th>F1</th><th>Precision</th><th>Recall</th><th>Rank</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card" style="text-align:right">
+        <button class="btn btn-coral" onclick="showPage('predict',document.querySelector('[data-page=predict]'))">
+          🎯 Go to Prediction →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: PREDICT ─────────────────────────────────────────── -->
+  <div class="page" id="page-predict">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎯 Test Prediction</span>
+          <span class="card-badge" id="pred-model-badge">No model loaded</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Price ($)</label>
+          <input class="form-input" type="number" id="inp-price" value="150" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Brand</label>
+          <select class="form-input form-select" id="inp-brand">
+            <option>samsung</option><option>apple</option><option>xiaomi</option>
+            <option>huawei</option><option>sony</option><option>lg</option><option>unknown</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-input form-select" id="inp-cat">
+            <option value="electronics">electronics</option>
+            <option value="computers">computers</option>
+            <option value="appliances">appliances</option>
+            <option value="sport">sport</option>
+            <option value="auto">auto</option>
+            <option value="furniture">furniture</option>
+          </select>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label class="form-label">Hour (0-23)</label>
+            <input class="form-input" type="number" id="inp-hour" value="14" min="0" max="23"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Day (1-7)</label>
+            <input class="form-input" type="number" id="inp-day" value="3" min="1" max="7"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Month (1-12)</label>
+            <input class="form-input" type="number" id="inp-month" value="11" min="1" max="12"/>
+          </div>
+        </div>
+        <button class="btn btn-coral" style="width:100%;justify-content:center" onclick="runPrediction()">
+          <span class="spinner" id="pred-spinner" style="display:none"></span>
+          ⚡ Predict Purchase
+        </button>
+      </div>
+      <div id="pred-result-panel">
+        <div class="no-data"><span class="icon">⚡</span>Fill in the form and click Predict</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PAGE: LOGS ─────────────────────────────────────────────── -->
+  <div class="page" id="page-logs">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🖥 Live System Log</span>
+        <button class="btn btn-outline" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="terminal" id="terminal"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API = "http://localhost:5000/api";
+let selectedFile = null;
+let charts = {};
+let pollInterval = null;
+let currentStep = 0;
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+function showPage(id, el) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+  document.getElementById("page-" + id).classList.add("active");
+  if (el) el.classList.add("active");
+}
+
+// ── Pipeline Step UI ─────────────────────────────────────────────────────────
+function updatePipeline(step) {
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById("pip-" + i);
+    el.classList.remove("active","done");
+    if (i < step)  el.classList.add("done");
+    if (i === step) el.classList.add("active");
+  }
+  // Update sidebar dots
+  document.querySelectorAll(".nav-item").forEach((n,i) => {
+    n.classList.remove("done");
+    if (i < step) n.classList.add("done");
+  });
+}
+
+// ── Status indicator ─────────────────────────────────────────────────────────
+function setStatus(txt, state) {
+  const dot = document.getElementById("status-dot");
+  const sp  = document.getElementById("status-txt");
+  dot.className = "status-dot " + state;
+  sp.textContent = txt;
+}
+
+// ── Log terminal ─────────────────────────────────────────────────────────────
+function appendLog(lines) {
+  const t = document.getElementById("terminal");
+  (lines||[]).forEach(l => {
+    const d = document.createElement("div");
+    d.className = "log-line" + (l.includes("error") || l.includes("Error") ? " err" : l.includes("Spark") || l.includes("Best") ? " info" : "");
+    d.textContent = l;
+    t.appendChild(d);
+  });
+  t.scrollTop = t.scrollHeight;
+}
+function clearLog() { document.getElementById("terminal").innerHTML = ""; }
+
+// ── File Upload ───────────────────────────────────────────────────────────────
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("upload-zone").style.borderColor = "var(--border2)";
+  const f = e.dataTransfer.files[0];
+  if (f) prepareFile(f);
+}
+function handleFileSelect(e) { prepareFile(e.target.files[0]); }
+
+function prepareFile(f) {
+  selectedFile = f;
+  const mb = (f.size / 1024 / 1024).toFixed(2);
+  document.getElementById("upload-info").style.display = "block";
+  document.getElementById("file-metrics").innerHTML = `
+    <div class="metric"><div class="metric-label">File Name</div><div class="metric-val" style="font-size:13px">${f.name}</div></div>
+    <div class="metric"><div class="metric-label">Size</div><div class="metric-val">${mb} <span style="font-size:14px">MB</span></div></div>
+    <div class="metric"><div class="metric-label">Type</div><div class="metric-val" style="font-size:14px">CSV</div></div>
+  `;
+}
+
+async function uploadFile() {
+  if (!selectedFile) return alert("Please select a CSV file first.");
+  setStatus("Uploading & Analyzing…", "active");
+  toggleSpinner("upload-spinner", true);
+  document.getElementById("btn-upload").disabled = true;
+
+  const fd = new FormData();
+  fd.append("file", selectedFile);
+
+  try {
+    const res  = await fetch(`${API}/upload`, { method:"POST", body: fd });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderEDA(data);
+    updatePipeline(1);
+    setStatus("EDA Complete", "done");
+    showPage("eda", document.querySelector("[data-page=eda]"));
+    startPolling();
+  } catch(e) {
+    setStatus("Error: " + e.message, "error");
+    appendLog(["[ERROR] " + e.message]);
+  }
+  toggleSpinner("upload-spinner", false);
+  document.getElementById("btn-upload").disabled = false;
+}
+
+// ── EDA Render ─────────────────────────────────────────────────────────────
+function renderEDA(d) {
+  document.getElementById("eda-no-data").style.display = "none";
+  document.getElementById("eda-content").style.display = "block";
+
+  document.getElementById("eda-metrics").innerHTML = `
+    <div class="metric"><div class="metric-label">Total Records</div><div class="metric-val">${(d.totalRecords||0).toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Columns</div><div class="metric-val">${d.numColumns||0}</div></div>
+    <div class="metric"><div class="metric-label">Unique Brands</div><div class="metric-val">${(d.uniqueValues?.brand||0).toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Unique Products</div><div class="metric-val">${(d.uniqueValues?.product_id||0).toLocaleString()}</div></div>
+  `;
+
+  // Events chart
+  const ev = d.eventDist || [];
+  makeChart("chart-events","doughnut",ev.map(e=>e.type),ev.map(e=>e.count),
+    ["#4d8ffa","#2ecfb0","#f5a623","#a78bfa"]);
+
+  // Brands chart
+  const br = (d.topBrands||[]).slice(0,8);
+  makeChart("chart-brands","bar",br.map(b=>b.brand),br.map(b=>b.count),
+    ["#4d8ffa88"],true);
+
+  // Categories chart
+  const ct = (d.topCategories||[]).slice(0,8);
+  makeChart("chart-cats","bar",ct.map(c=>c.cat),ct.map(c=>c.count),
+    ["#2ecfb088"],true);
+
+  // Missing values table
+  let miss = '<table class="tbl"><thead><tr><th>Column</th><th>Nulls</th><th>%</th></tr></thead><tbody>';
+  Object.entries(d.missing||{}).forEach(([col,info]) => {
+    const cls = info.pct > 10 ? "badge-coral" : info.pct > 0 ? "badge-amber" : "badge-teal";
+    miss += `<tr><td>${col}</td><td>${(info.count||0).toLocaleString()}</td><td><span class="badge ${cls}">${info.pct||0}%</span></td></tr>`;
+  });
+  document.getElementById("missing-table").innerHTML = miss + "</tbody></table>";
+
+  // Schema table
+  const tb = document.querySelector("#schema-table tbody");
+  tb.innerHTML = "";
+  (d.schema||[]).forEach(([col,type]) => {
+    const info = d.missing?.[col] || {};
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${col}</td><td><span class="badge badge-blue">${type}</span></td><td>${(info.count||0).toLocaleString()}</td><td>${info.pct||0}%</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ── Data Cleaning ─────────────────────────────────────────────────────────
+async function runCleaning() {
+  setStatus("Cleaning data…", "active");
+  toggleSpinner("clean-spinner", true);
+  document.querySelector("button[onclick='runCleaning()']").disabled = true;
+
+  try {
+    const res  = await fetch(`${API}/clean`, { method:"POST" });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderCleaning(data);
+    updatePipeline(2);
+    setStatus("Cleaning Done", "done");
+    showPage("clean", document.querySelector("[data-page=clean]"));
+  } catch(e) {
+    setStatus("Error: " + e.message, "error");
+    appendLog(["[ERROR] " + e.message]);
+  }
+  toggleSpinner("clean-spinner", false);
+}
+
+function renderCleaning(d) {
+  document.getElementById("clean-no-data").style.display = "none";
+  document.getElementById("clean-content").style.display = "block";
+
+  document.getElementById("clean-metrics").innerHTML = `
+    <div class="metric"><div class="metric-label">Original Records</div><div class="metric-val">${(d.beforeRecords||0).toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Duplicates Removed</div><div class="metric-val" style="color:var(--coral)">${(d.dupesRemoved||0).toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Purchase Records</div><div class="metric-val" style="color:var(--teal)">${(d.purchaseCount||0).toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Balanced Total</div><div class="metric-val" style="color:var(--amber)">${(d.balancedTotal||0).toLocaleString()}</div></div>
+  `;
+
+  // Steps
+  const icons = ["🔍","✏️","💰","🏷️","⚖️"];
+  document.getElementById("clean-steps").innerHTML = (d.steps||[]).map((s,i) => `
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="width:32px;height:32px;border-radius:50%;background:var(--card2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px">${icons[i]||"▸"}</div>
+      <div><div style="font-size:13px;font-weight:500;color:var(--txt)">${s.name}</div>
+      <div style="font-size:12px;color:var(--teal);margin-top:3px">${s.result}</div></div>
+    </div>`).join("");
+
+  // Label dist chart
+  const ld = d.labelDist || [];
+  makeChart("chart-labels","doughnut",
+    ld.map(l => l.label === 1 ? "Purchase (1)" : "No Purchase (0)"),
+    ld.map(l => l.count),
+    ["#2ecfb0","#4d8ffa"]);
+}
+
+// ── Feature Engineering ────────────────────────────────────────────────────
+async function runFeatures() {
+  setStatus("Engineering features…", "active");
+  toggleSpinner("feat-spinner", true);
+
+  try {
+    const res  = await fetch(`${API}/features`, { method:"POST" });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderFeatures(data);
+    updatePipeline(3);
+    setStatus("Features Ready", "done");
+    showPage("features", document.querySelector("[data-page=features]"));
+  } catch(e) {
+    setStatus("Error: " + e.message, "error");
+    appendLog(["[ERROR] " + e.message]);
+  }
+  toggleSpinner("feat-spinner", false);
+}
+
+function renderFeatures(d) {
+  document.getElementById("feat-no-data").style.display = "none";
+  document.getElementById("feat-content").style.display = "block";
+
+  document.getElementById("feat-metrics").innerHTML = `
+    <div class="metric"><div class="metric-label">Feature Vector Size</div><div class="metric-val">${d.featureVectorSize||1808}</div></div>
+    <div class="metric"><div class="metric-label">Training Records</div><div class="metric-val">${(d.trainSize||0).toLocaleString()}</div></div>
+    <div class="metric"><div class="metric-label">Test Records</div><div class="metric-val">${(d.testSize||0).toLocaleString()}</div></div>
+  `;
+
+  const tb = document.querySelector("#feat-table tbody");
+  tb.innerHTML = "";
+  (d.newFeatures||[]).forEach(f => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="badge badge-blue">${f.name}</span></td><td style="color:var(--txt2)">${f.description}</td>`;
+    tb.appendChild(tr);
+  });
+
+  const stepIcons = ["📋","🔢","🗜️","📏"];
+  document.getElementById("encoding-steps").innerHTML = (d.encodingSteps||[]).map((s,i) => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="width:28px;height:28px;border-radius:50%;background:#1a2d5a;border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">${i+1}</div>
+      <div style="font-size:13px;color:var(--txt2)">${s}</div>
+    </div>`).join("");
+}
+
+// ── Model Training ─────────────────────────────────────────────────────────
+async function runTraining() {
+  setStatus("Training models… (may take several minutes)", "active");
+  toggleSpinner("train-spinner", true);
+  document.querySelector("button[onclick='runTraining()']").disabled = true;
+
+  try {
+    const res  = await fetch(`${API}/train`, { method:"POST" });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderModels(data.results, data.best);
+    updatePipeline(4);
+    setStatus("Training Complete", "done");
+    showPage("models", document.querySelector("[data-page=models]"));
+    document.getElementById("pred-model-badge").textContent = "🏆 " + (data.best?.Model || "Best Model");
+  } catch(e) {
+    setStatus("Error: " + e.message, "error");
+    appendLog(["[ERROR] " + e.message]);
+  }
+  toggleSpinner("train-spinner", false);
+}
+
+function renderModels(results, best) {
+  document.getElementById("models-no-data").style.display = "none";
+  document.getElementById("models-content").style.display = "block";
+
+  const colors = [COLORS.dt, COLORS.mlp, COLORS.gbt];
+  const icons  = ["🌳","🧠","⚡"];
+
+  // Model cards
+  const sorted = [...results].sort((a,b) => b.AUC - a.AUC);
+  document.getElementById("model-cards").innerHTML = results.map((m,i) => {
+    const isBest = m.Model === best?.Model;
+    const rank   = sorted.findIndex(s => s.Model === m.Model) + 1;
+    return `
+    <div class="model-card ${isBest ? "best-card" : ""}">
+      <div class="model-name">
+        <span style="font-size:20px">${icons[i]}</span>
+        ${m.Model}
+        ${isBest ? '<span class="badge badge-best">🏆 BEST</span>' : `<span class="badge badge-blue">#${rank}</span>`}
+      </div>
+      ${["AUC","Accuracy","F1","Precision","Recall"].map(metric => `
+        <div class="progress-wrap">
+          <div class="progress-info"><span>${metric}</span><span>${m[metric]}</span></div>
+          <div class="progress-track"><div class="progress-fill" style="width:${m[metric]*100}%;background:${isBest?'linear-gradient(90deg,var(--amber),var(--coral))':'linear-gradient(90deg,'+colors[i]+','+colors[i]+'aa)'}""></div></div>
+        </div>`).join("")}
+    </div>`;
+  }).join("");
+
+  // Comparison charts
+  const metrics = ["AUC","Accuracy","F1","Precision","Recall"];
+  const models  = results.map(r => r.Model.replace("(XGBoost substitute)","").replace("(Neural Network)",""));
+
+  if (charts["chart-metrics"]) charts["chart-metrics"].destroy();
+  charts["chart-metrics"] = new Chart(document.getElementById("chart-metrics"), {
+    type:"bar",
+    data:{
+      labels: metrics,
+      datasets: results.map((r,i) => ({
+        label: models[i],
+        data:  metrics.map(m => r[m]),
+        backgroundColor: colors[i] + "bb",
+        borderColor: colors[i], borderWidth:1, borderRadius:4
+      }))
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:true,labels:{color:"#8b9cc8",font:{size:11}}}},
+      scales:{ x:{ticks:{color:"#8b9cc8",font:{size:10}},grid:{color:"#2a3355"}}, y:{min:0,max:1,ticks:{color:"#8b9cc8"},grid:{color:"#2a3355"}} } }
+  });
+
+  if (charts["chart-auc"]) charts["chart-auc"].destroy();
+  charts["chart-auc"] = new Chart(document.getElementById("chart-auc"), {
+    type:"bar",
+    data:{
+      labels: results.map((r,i) => models[i]),
+      datasets:[{ label:"AUC", data: results.map(r=>r.AUC),
+        backgroundColor: results.map((r,i) => r.Model===best?.Model ? var_amber : colors[i]+"bb"),
+        borderColor: results.map((r,i) => r.Model===best?.Model ? "#f5a623" : colors[i]),
+        borderWidth:1, borderRadius:6 }]
+    },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+      scales:{ x:{ticks:{color:"#8b9cc8"}}, y:{min:0,max:1,ticks:{color:"#8b9cc8"},grid:{color:"#2a3355"}} } }
+  });
+
+  // Results table
+  const tb = document.querySelector("#results-table tbody");
+  tb.innerHTML = "";
+  results.forEach((r,i) => {
+    const rank  = sorted.findIndex(s => s.Model === r.Model) + 1;
+    const isBest = r.Model === best?.Model;
+    const tr = document.createElement("tr");
+    tr.style.background = isBest ? "#2a1a0510" : "";
+    tr.innerHTML = `
+      <td>${icons[i]} ${r.Model}</td>
+      <td><b style="color:${colors[i]}">${r.AUC}</b></td>
+      <td>${r.Accuracy}</td><td>${r.F1}</td><td>${r.Precision}</td><td>${r.Recall}</td>
+      <td>${isBest ? '<span class="badge badge-best">🏆 Best</span>' : `<span class="badge badge-blue">#${rank}</span>`}</td>`;
+    tb.appendChild(tr);
+  });
+
+  document.getElementById("best-badge").textContent = "🏆 Best: " + (best?.Model||"") + " (AUC=" + (best?.AUC||"") + ")";
+}
+
+// ── Prediction ─────────────────────────────────────────────────────────────
+async function runPrediction() {
+  setStatus("Predicting…", "active");
+  toggleSpinner("pred-spinner", true);
+
+  const body = {
+    price:    document.getElementById("inp-price").value,
+    brand:    document.getElementById("inp-brand").value,
+    category: document.getElementById("inp-cat").value,
+    hour:     document.getElementById("inp-hour").value,
+    day:      document.getElementById("inp-day").value,
+    month:    document.getElementById("inp-month").value
+  };
+
+  try {
+    const res  = await fetch(`${API}/predict`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderPrediction(data);
+    updatePipeline(5);
+    setStatus("Prediction Done", "done");
+  } catch(e) {
+    setStatus("Error: " + e.message, "error");
+    appendLog(["[ERROR] " + e.message]);
+  }
+  toggleSpinner("pred-spinner", false);
+}
+
+function renderPrediction(d) {
+  const isPurchase = d.prediction === 1;
+  const prob = d.probability || {};
+  const panel = document.getElementById("pred-result-panel");
+  panel.innerHTML = `
+    <div class="pred-result ${isPurchase ? "purchase" : "no-purchase"}">
+      <div style="font-size:13px;color:var(--txt3);font-family:var(--font-mono)">Prediction Result</div>
+      <div class="pred-big ${isPurchase ? "green" : "red"}">${isPurchase ? "✅ PURCHASE" : "❌ NO PURCHASE"}</div>
+      <div style="font-size:12px;color:var(--txt3);margin-bottom:16px">Model: ${d.model_used} · Confidence: <span style="color:var(--amber)">${d.confidence}</span></div>
+
+      <div style="margin-bottom:4px;font-size:12px;color:var(--txt3);display:flex;justify-content:space-between"><span>Purchase probability</span><span style="color:var(--teal);font-family:var(--font-mono)">${((prob.purchase||0)*100).toFixed(1)}%</span></div>
+      <div class="prob-bar"><div class="prob-fill" style="width:${(prob.purchase||0)*100}%;background:linear-gradient(90deg,var(--teal),#1a9e86)"></div></div>
+
+      <div style="margin:8px 0 4px;font-size:12px;color:var(--txt3);display:flex;justify-content:space-between"><span>No Purchase probability</span><span style="color:var(--coral);font-family:var(--font-mono)">${((prob.noPurchase||0)*100).toFixed(1)}%</span></div>
+      <div class="prob-bar"><div class="prob-fill" style="width:${(prob.noPurchase||0)*100}%;background:linear-gradient(90deg,var(--coral),#cc4444)"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><span class="card-title">Input Summary</span></div>
+      <table class="tbl">
+        <tbody>
+          <tr><td style="color:var(--txt3)">Price</td><td>$${d.input?.price}</td></tr>
+          <tr><td style="color:var(--txt3)">Brand</td><td>${d.input?.brand}</td></tr>
+          <tr><td style="color:var(--txt3)">Category</td><td>${d.input?.category}</td></tr>
+          <tr><td style="color:var(--txt3)">Time</td><td>Day ${d.input?.day} · Hour ${d.input?.hour}:00 · Month ${d.input?.month}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ── Poll Logs ─────────────────────────────────────────────────────────────
+let lastLogCount = 0;
+function startPolling() {
+  if (pollInterval) return;
+  pollInterval = setInterval(async () => {
+    try {
+      const res  = await fetch(`${API}/status`);
+      const data = await res.json();
+      const newLogs = (data.log||[]).slice(lastLogCount);
+      if (newLogs.length) { appendLog(newLogs); lastLogCount = data.log.length; }
+    } catch {}
+  }, 2000);
+}
+
+// ── Chart Helper ──────────────────────────────────────────────────────────
+function makeChart(id, type, labels, data, colors, horizontal) {
+  if (charts[id]) charts[id].destroy();
+  const opts = {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display: type==="doughnut", labels:{color:"#8b9cc8",font:{size:11}, boxWidth:12} } },
+    scales: type==="doughnut" ? {} : {
+      x:{ticks:{color:"#8b9cc8",font:{size:10},maxRotation:35},grid:{color:"#2a3355"},
+         ...(horizontal ? {} : {})},
+      y:{ticks:{color:"#8b9cc8"},grid:{color:"#2a3355"}}
+    },
+    indexAxis: horizontal ? "y" : "x"
+  };
+  charts[id] = new Chart(document.getElementById(id), {
+    type, data:{
+      labels,
+      datasets:[{ data, backgroundColor:colors, borderColor: type==="doughnut" ? "var(--bg2)" : colors[0],
+                  borderWidth: type==="doughnut" ? 2 : 0, borderRadius: type==="bar" ? 4 : 0 }]
+    }, options: opts
+  });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function toggleSpinner(id, show) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = show ? "inline-block" : "none";
+}
+const COLORS = { dt:"#4d8ffa", mlp:"#2ecfb0", gbt:"#f5a623" };
+const var_amber = "#f5a623bb";
+</script>
+</body>
+</html>
